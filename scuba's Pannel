@@ -1,0 +1,272 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local function GetSafeContainer()
+    local success, result = pcall(function() return gethui() or game:GetService("CoreGui") end)
+    if success and result then return result end
+    return player:WaitForChild("PlayerGui")
+end
+local container = GetSafeContainer()
+
+-- 🔑 KEY CONFIGURATION (Change these to your keys!)
+local validKeys = {
+    ["SCUBA-1234"] = true,
+    ["GUEST-999"] = true,
+    ["ADMIN-KEY"] = true,
+    ["FREE-ACCESS"] = true,
+    ["KEY-777"] = true
+}
+
+-- Global Settings
+_G.SpinSpeed = 50
+local spinOn = false
+
+-- Cleanup
+for _, v in pairs(container:GetChildren()) do
+    if v.Name == "ScubaKeySystem" or v.Name == "ScubaTotalUI" or v.Name == "ScubaLoader" then v:Destroy() end
+end
+
+-- 1. KEY SYSTEM GUI
+local keyGui = Instance.new("ScreenGui", container)
+keyGui.Name = "ScubaKeySystem"
+keyGui.DisplayOrder = 2147483647
+
+local kFrame = Instance.new("Frame", keyGui)
+kFrame.Size = UDim2.new(0, 350, 0, 250)
+kFrame.Position = UDim2.new(0.5, -175, 0.4, -125)
+kFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Instance.new("UICorner", kFrame)
+local kStroke = Instance.new("UIStroke", kFrame)
+kStroke.Thickness = 4
+
+-- Discord Button (Top Left)
+local dBtn = Instance.new("TextButton", kFrame)
+dBtn.Size = UDim2.new(0, 100, 0, 30)
+dBtn.Position = UDim2.new(0, 5, 0, 5)
+dBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+dBtn.Text = "Join Discord"
+dBtn.TextColor3 = Color3.new(1,1,1)
+dBtn.Font, dBtn.TextSize = Enum.Font.SourceSansBold, 14
+Instance.new("UICorner", dBtn)
+
+dBtn.MouseButton1Click:Connect(function()
+    -- Roblox link opener (works on most executors)
+    local url = "https://discord.gg/xYYpqTJFhr"
+    if setclipboard then setclipboard(url) end
+    -- Note: Most executors require manual browser opening, but this copies it too
+end)
+
+local kTitle = Instance.new("TextLabel", kFrame)
+kTitle.Size = UDim2.new(1, 0, 0.4, 0)
+kTitle.Position = UDim2.new(0, 0, 0.1, 0)
+kTitle.BackgroundTransparency = 1
+kTitle.Text = "Enter Your Key!"
+kTitle.TextColor3 = Color3.new(1,1,1)
+kTitle.Font, kTitle.TextSize = Enum.Font.SourceSansBold, 26
+
+local kInput = Instance.new("TextBox", kFrame)
+kInput.Size = UDim2.new(0.8, 0, 0, 40)
+kInput.Position = UDim2.new(0.1, 0, 0.5, 0)
+kInput.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+kInput.Text = ""
+kInput.PlaceholderText = "Paste key here..."
+kInput.TextColor3 = Color3.new(1,1,1)
+kInput.Font, kInput.TextSize = Enum.Font.SourceSansBold, 18
+Instance.new("UICorner", kInput)
+
+local kSubmit = Instance.new("TextButton", kFrame)
+kSubmit.Size = UDim2.new(0.5, 0, 0, 35)
+kSubmit.Position = UDim2.new(0.25, 0, 0.75, 0)
+kSubmit.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+kSubmit.Text = "Submit Key"
+kSubmit.TextColor3 = Color3.new(1,1,1)
+kSubmit.Font, kSubmit.TextSize = Enum.Font.SourceSansBold, 20
+Instance.new("UICorner", kSubmit)
+
+-- Rainbow Logic
+task.spawn(function()
+    while keyGui.Parent do
+        local rb = Color3.fromHSV(tick() % 5 / 5, 1, 1)
+        kStroke.Color = rb
+        task.wait()
+    end
+end)
+
+-- 2. DEVICE SELECTION (LOADER)
+local function StartLoader()
+    keyGui:Destroy()
+    local loaderGui = Instance.new("ScreenGui", container)
+    loaderGui.Name = "ScubaLoader"
+    loaderGui.DisplayOrder = 2147483647
+
+    local lFrame = Instance.new("Frame", loaderGui)
+    lFrame.Size, lFrame.Position = UDim2.new(0, 320, 0, 220), UDim2.new(0.5, -160, 0.4, -110)
+    lFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    Instance.new("UICorner", lFrame)
+    local lStroke = Instance.new("UIStroke", lFrame)
+    lStroke.Thickness = 4
+
+    local q = Instance.new("TextLabel", lFrame)
+    q.Size, q.BackgroundTransparency = UDim2.new(1, 0, 0.4, 0), 1
+    q.Text, q.Font, q.TextSize = "What device do you play on?", Enum.Font.SourceSansBold, 22
+
+    task.spawn(function()
+        while loaderGui.Parent do
+            local rb = Color3.fromHSV(tick() % 5 / 5, 1, 1)
+            lStroke.Color, q.TextColor3 = rb, rb
+            task.wait()
+        end
+    end)
+
+    local function LoaderBtn(pos, text, col, callback)
+        local b = Instance.new("TextButton", lFrame)
+        b.Size, b.Position, b.BackgroundColor3 = UDim2.new(0.4, 0, 0.3, 0), pos, Color3.fromRGB(40, 40, 40)
+        b.Text, b.TextColor3, b.Font, b.TextSize = text, col, Enum.Font.SourceSansBold, 20
+        Instance.new("UICorner", b)
+        b.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then callback() end end)
+    end
+
+    LoaderBtn(UDim2.new(0.05, 0, 0.5, 0), "Mobile", Color3.new(0,1,0.5), function() StartMain(true, loaderGui) end)
+    LoaderBtn(UDim2.new(0.55, 0, 0.5, 0), "PC", Color3.new(0,0.5,1), function() StartMain(false, loaderGui) end)
+end
+
+-- 3. MAIN SCRIPT
+function StartMain(isMobile, oldGui)
+    oldGui:Destroy()
+    local sg = Instance.new("ScreenGui", container)
+    sg.Name = "ScubaTotalUI"
+    sg.DisplayOrder = 2147483647
+
+    local mf = Instance.new("Frame", sg)
+    mf.Size, mf.Position, mf.BackgroundColor3 = UDim2.new(0, 260, 0, 310), UDim2.new(0.5, -130, 0.3, 0), Color3.fromRGB(15, 15, 15)
+    mf.Active, mf.Draggable = true, true
+    Instance.new("UICorner", mf)
+    local ms = Instance.new("UIStroke", mf) ms.Thickness = 3
+
+    local tl = Instance.new("TextLabel", mf)
+    tl.Size, tl.BackgroundColor3, tl.TextColor3 = UDim2.new(1, 0, 0, 45), Color3.fromRGB(30, 30, 30), Color3.new(1,1,1)
+    tl.Text, tl.Font, tl.TextSize = "Scuba's Pannel", Enum.Font.SourceSansBold, 20
+    Instance.new("UICorner", tl)
+
+    -- SETTINGS (Cog)
+    local setBtn = Instance.new("TextButton", mf)
+    setBtn.Size, setBtn.Position, setBtn.BackgroundTransparency = UDim2.new(0, 35, 0, 35), UDim2.new(0, 5, 0, 5), 1
+    setBtn.Text, setBtn.TextSize, setBtn.ZIndex = "⚙️", 25, 5005
+
+    local setFrame = Instance.new("Frame", mf)
+    setFrame.Size, setFrame.Position = UDim2.new(1, 0, 1, -45), UDim2.new(0, 0, 0, 45)
+    setFrame.BackgroundColor3, setFrame.Visible, setFrame.ZIndex = Color3.fromRGB(20, 20, 20), false, 5100
+    Instance.new("UICorner", setFrame)
+
+    -- SLIDER
+    local sliderBg = Instance.new("Frame", setFrame)
+    sliderBg.Size, sliderBg.Position = UDim2.new(0.8, 0, 0, 10), UDim2.new(0.1, 0, 0, 50)
+    sliderBg.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    Instance.new("UICorner", sliderBg)
+
+    local sliderFill = Instance.new("Frame", sliderBg)
+    sliderFill.Size, sliderFill.BackgroundColor3 = UDim2.new((_G.SpinSpeed/500), 0, 1, 0), Color3.fromRGB(0, 255, 150)
+    Instance.new("UICorner", sliderFill)
+
+    local speedVal = Instance.new("TextLabel", setFrame)
+    speedVal.Size, speedVal.Position, speedVal.BackgroundTransparency = UDim2.new(1, 0, 0, 20), UDim2.new(0, 0, 0, 65), 1
+    speedVal.Text, speedVal.TextColor3 = tostring(_G.SpinSpeed), Color3.new(1,1,1)
+
+    local function updateSlider(input)
+        local pos = math.clamp((input.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
+        sliderFill.Size = UDim2.new(pos, 0, 1, 0)
+        _G.SpinSpeed = math.floor(pos * 500)
+        speedVal.Text = tostring(_G.SpinSpeed)
+    end
+
+    sliderBg.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            updateSlider(input)
+            local move = UserInputService.InputChanged:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then updateSlider(input) end
+            end)
+            local release; release = UserInputService.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then move:Disconnect() release:Disconnect() end
+            end)
+        end
+    end)
+
+    setBtn.MouseButton1Click:Connect(function()
+        setFrame.Visible = not setFrame.Visible
+        setBtn.Text = setFrame.Visible and "❌" or "⚙️"
+    end)
+
+    local grabOn, page = false, 1
+    local cG, cR = Color3.fromRGB(0, 255, 100), Color3.fromRGB(255, 50, 50)
+
+    local function MenuBtn(pos, text, pg, callback)
+        local b = Instance.new("TextButton", sg)
+        b.Size, b.BackgroundColor3, b.TextColor3 = UDim2.new(0, 234, 0, 35), Color3.fromRGB(35, 35, 35), cR
+        b.Text, b.Font, b.TextSize = text, Enum.Font.SourceSansBold, 14
+        Instance.new("UICorner", b)
+        
+        RunService.RenderStepped:Connect(function()
+            if mf and mf.Parent then
+                b.Visible = (pg == page) and mf.Visible and not setFrame.Visible
+                b.Position = UDim2.new(mf.Position.X.Scale, mf.Position.X.Offset + 13, mf.Position.Y.Scale, mf.Position.Y.Offset + pos)
+            else b:Destroy() end
+        end)
+        b.InputBegan:Connect(function(io) if (io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch) and b.Visible then callback(b) end end)
+    end
+
+    MenuBtn(55, "DRAGON VISUAL: OFF", 1, function() end)
+    MenuBtn(95, "NIGHTVISION: OFF", 1, function() end)
+    MenuBtn(135, "INSTANT GRAB: OFF", 1, function(btn)
+        grabOn = not grabOn
+        btn.Text, btn.TextColor3 = "INSTANT GRAB: " .. (grabOn and "ON" or "OFF"), (grabOn and cG or cR)
+    end)
+
+    MenuBtn(55, "NIGHTMODE: OFF", 2, function() end)
+    MenuBtn(95, "DESYNC: OFF", 2, function() end)
+    MenuBtn(135, "Spinbot: OFF", 2, function(btn)
+        spinOn = not spinOn
+        btn.Text, btn.TextColor3 = "Spinbot: " .. (spinOn and "ON" or "OFF"), (spinOn and cG or cR)
+    end)
+
+    local rotation = 0
+    RunService.RenderStepped:Connect(function(dt)
+        if spinOn and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+            local hrp = player.Character.HumanoidRootPart
+            rotation = (rotation + (_G.SpinSpeed * dt * 10)) % 360
+            hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, math.rad(rotation), 0)
+        end
+    end)
+
+    local function flip() page = (page == 1 and 2 or 1) end
+    local la = Instance.new("TextButton", mf)
+    la.Text, la.Size, la.Position = "<", UDim2.new(0,40,0,40), UDim2.new(0,10,1,-45)
+    la.InputBegan:Connect(flip) Instance.new("UICorner", la)
+    local ra = Instance.new("TextButton", mf)
+    ra.Text, ra.Size, ra.Position = ">", UDim2.new(0,40,0,40), UDim2.new(1,-50,1,-45)
+    ra.InputBegan:Connect(flip) Instance.new("UICorner", ra)
+
+    RunService.RenderStepped:Connect(function()
+        local rb = Color3.fromHSV(tick()%5/5, 1, 1)
+        tl.BackgroundColor3, ms.Color = rb, rb
+    end)
+end
+
+-- Key Logic (One-time usage check)
+kSubmit.MouseButton1Click:Connect(function()
+    local entered = kInput.Text
+    if validKeys[entered] then
+        validKeys[entered] = nil -- 🔥 KEY IS BURNED (Removed from list so it can't be used again)
+        kTitle.Text = "Access Granted!"
+        kTitle.TextColor3 = Color3.new(0,1,0)
+        task.wait(1)
+        StartLoader()
+    else
+        kTitle.Text = "Invalid or Used Key!"
+        kTitle.TextColor3 = Color3.new(1,0,0)
+        task.delay(2, function() kTitle.Text = "Enter Your Key!" kTitle.TextColor3 = Color3.new(1,1,1) end)
+    end
+end)
